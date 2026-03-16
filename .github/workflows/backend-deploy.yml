@@ -1,0 +1,76 @@
+name: Deploy Backend → Azure App Service
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'          # Only triggers when backend code changes
+  workflow_dispatch:
+
+env:
+  DOTNET_VERSION: '8.0.x'
+  PROJECT_PATH: backend/src/SaasDashboard.Api/SaasDashboard.Api.csproj
+  TEST_PATH:    backend/tests/SaasDashboard.Tests/SaasDashboard.Tests.csproj
+  PUBLISH_DIR:  ./publish
+
+jobs:
+  build_test_deploy:
+    runs-on: ubuntu-latest
+    name: Build → Test → Deploy → Migrate DB
+
+    steps:
+      # ── 1. Checkout ──────────────────────────────────────────────────
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ── 2. Setup .NET SDK ────────────────────────────────────────────
+      - name: Setup .NET ${{ env.DOTNET_VERSION }}
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      # ── 3. Restore NuGet packages ────────────────────────────────────
+      - name: Restore dependencies
+        working-directory: ./backend
+        run: dotnet restore SaasDashboard.sln
+
+      # ── 4. Build solution ─────────────────────────────────────────────
+      - name: Build
+        working-directory: ./backend
+        run: dotnet build SaasDashboard.sln --configuration Release --no-restore
+
+      # ── 5. Run unit tests ─────────────────────────────────────────────
+      - name: Run tests
+        working-directory: ./backend
+        run: dotnet test ${{ env.TEST_PATH }} --configuration Release --no-build --verbosity normal
+
+      # ── 6. Publish API ────────────────────────────────────────────────
+      - name: Publish API
+        run: dotnet publish ${{ env.PROJECT_PATH }} --configuration Release --no-build --output ${{ env.PUBLISH_DIR }}
+
+      # ── 7. Apply EF Core migrations (zero-downtime atomic DB update) ──
+      # This is the "atomic deployment without human interference" step.
+      # The EF bundle runs inside the deployment pipeline and connects
+      # directly to the Azure PostgreSQL Flexible Server.
+      - name: Install EF Core tools
+        run: dotnet tool install --global dotnet-ef
+
+      - name: Apply EF Core migrations
+        working-directory: ./backend
+        run: |
+          dotnet ef database update \
+            --project src/SaasDashboard.Api/SaasDashboard.Api.csproj \
+            --startup-project src/SaasDashboard.Api/SaasDashboard.Api.csproj \
+            --configuration Release
+        env:
+          # Injected from GitHub repository secrets — never hardcoded
+          ConnectionStrings__DefaultConnection: ${{ secrets.AZURE_PG_CONNECTION_STRING }}
+
+      # ── 8. Deploy to Azure App Service ───────────────────────────────
+      - name: Deploy to Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_APP_SERVICE_NAME }}
+          publish-profile: ${{ secrets.AZURE_APP_SERVICE_PUBLISH_PROFILE }}
+          package: ${{ env.PUBLISH_DIR }}
+

@@ -1,0 +1,69 @@
+# ──────────────────────────────────────────
+# .NET / ASP.NET Core
+# ──────────────────────────────────────────
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+*.log
+TestResults/
+[Pp]ublish/
+publish/
+*.pubxml
+*.pubxml.user
+.vs/
+_ReSharper*/
+*.DotSettings.user
+project.lock.json
+project.fragment.lock.json
+artifacts/
+# EF migrations auto-generated — keep Migrations/ but ignore snapshots if needed
+# *.Designer.cs  ← uncomment if you want to exclude auto-generated designers
+
+# ──────────────────────────────────────────
+# Node / React / Vite
+# ──────────────────────────────────────────
+node_modules/
+dist/
+dist-ssr/
+*.local
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+
+# ──────────────────────────────────────────
+# IDE / OS
+# ──────────────────────────────────────────
+.vscode/
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
+.idea/
+*.swp
+*.swo
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# ──────────────────────────────────────────
+# Secrets — NEVER commit these
+# ──────────────────────────────────────────
+appsettings.Production.json
+.env.production
+*.pfx
+*.p12
+secrets.json
+
